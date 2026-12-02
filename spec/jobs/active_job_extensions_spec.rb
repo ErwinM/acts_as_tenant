@@ -199,6 +199,8 @@ end
 
 RSpec.describe ActsAsTenant::Errors do
   it "does not load ActiveJob::Arguments when ActiveJob loads" do
+    skip "Active Job before 7.1.4 loads ActiveJob::Arguments itself" if ActiveJob.gem_version < Gem::Version.new("7.1.4")
+
     script = 'require "active_job"; require "acts_as_tenant"; ActiveJob::Base; exit ActiveJob.autoload?(:Arguments) ? 0 : 1'
     expect(system(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), "-e", script)).to be(true)
   end
