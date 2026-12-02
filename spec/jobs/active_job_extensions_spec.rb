@@ -196,3 +196,10 @@ RSpec.describe ApplicationTestJob, type: :job do
     end
   end
 end
+
+RSpec.describe ActsAsTenant::Errors do
+  it "does not load ActiveJob::Arguments when ActiveJob loads" do
+    script = 'require "active_job"; require "acts_as_tenant"; ActiveJob::Base; exit ActiveJob.autoload?(:Arguments) ? 0 : 1'
+    expect(system(RbConfig.ruby, "-I", File.expand_path("../../lib", __dir__), "-e", script)).to be(true)
+  end
+end
