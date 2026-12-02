@@ -1,6 +1,8 @@
 Unreleased
 ----------
 
+* Load `ActsAsTenant::Errors::TenantNotFound` only when it is used, so loading Active Job no longer runs the `:active_job_arguments` load hooks early, which Rails 8.2 warns about during boot.
+
 2.3.2
 -----
 
