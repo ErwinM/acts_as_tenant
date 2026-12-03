@@ -1,7 +1,7 @@
 Unreleased
 ----------
 
-* Record a job's tenant when it is enqueued, so a job deferred by `enqueue_after_transaction_commit` keeps the tenant it was enqueued under rather than the one current when the transaction commits. [#408](https://github.com/ErwinM/acts_as_tenant/pull/408)
+* Record a job's tenant when it is enqueued, including with `ActiveJob.perform_all_later`, so a job deferred by `enqueue_after_transaction_commit` keeps the tenant it was enqueued under rather than the one current when the transaction commits. [#408](https://github.com/ErwinM/acts_as_tenant/pull/408)
 
 2.3.3
 -----

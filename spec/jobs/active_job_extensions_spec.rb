@@ -195,6 +195,15 @@ RSpec.describe ApplicationTestJob, type: :job do
       expect(job_data["current_tenant"]).to eq(account.to_global_id.to_s)
     end
 
+    it "keeps the tenant a job was enqueued with by perform_all_later when it is serialized later" do
+      skip "Active Job before 7.1 has no perform_all_later" unless ActiveJob.respond_to?(:perform_all_later)
+      job = described_class.new(expected_tenant: account)
+
+      ActsAsTenant.with_tenant(account) { ActiveJob.perform_all_later(job) }
+      job_data = ActsAsTenant.with_tenant(other_account) { job.serialize }
+      expect(job_data["current_tenant"]).to eq(account.to_global_id.to_s)
+    end
+
     it "keeps a deserialized job without a tenant tenantless" do
       job = ActiveJob::Base.deserialize(described_class.new(expected_tenant: nil).serialize)
 
