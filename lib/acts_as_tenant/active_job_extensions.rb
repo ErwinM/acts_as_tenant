@@ -8,6 +8,14 @@ module ActsAsTenant
       end
     end
 
+    # Record the tenant when the job is enqueued, because Active Job can defer serializing it
+    # until the transaction commits (`enqueue_after_transaction_commit`), when another tenant
+    # may be current.
+    def enqueue(*)
+      @acts_as_tenant_global_id = ActsAsTenant.current_tenant&.to_global_id&.to_s unless defined?(@acts_as_tenant_global_id)
+      super
+    end
+
     def serialize
       # A deserialized job keeps the tenant it was enqueued with, e.g. when it is retried.
       tenant_global_id = defined?(@acts_as_tenant_global_id) ? @acts_as_tenant_global_id : ActsAsTenant.current_tenant&.to_global_id&.to_s

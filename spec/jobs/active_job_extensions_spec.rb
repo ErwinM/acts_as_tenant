@@ -87,6 +87,27 @@ RSpec.describe ApplicationTestJob, type: :job do
         expect { perform_enqueued_jobs }.not_to raise_error
       end
     end
+
+    context "when the enqueue is deferred until the transaction commits" do
+      around do |example|
+        skip "Active Job before 7.2 does not defer enqueues" if ActiveJob.gem_version < Gem::Version.new("7.2")
+
+        previous = described_class.enqueue_after_transaction_commit
+        described_class.enqueue_after_transaction_commit = (ActiveJob.gem_version < Gem::Version.new("8.0")) ? :always : true
+        example.run
+      ensure
+        described_class.enqueue_after_transaction_commit = previous unless previous.nil?
+      end
+
+      it "enqueues the job with the tenant that was current when perform_later was called" do
+        ActsAsTenant.current_tenant = accounts(:bar)
+        Account.transaction do
+          ActsAsTenant.with_tenant(account) { described_class.perform_later(expected_tenant: account) }
+        end
+
+        expect(enqueued_jobs.last["current_tenant"]).to eq(account.to_global_id.to_s)
+      end
+    end
   end
 
   describe "#perform_now" do
