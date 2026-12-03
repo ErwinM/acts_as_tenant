@@ -7,8 +7,12 @@ module ActsAsTenant
         ActsAsTenant.current_tenant = @acts_as_tenant_job_tenant if @acts_as_tenant_global_id
       end
 
-      # `perform_all_later` (Rails 7.1+) enqueues without calling `enqueue`, and Rails 8.1 defers it too.
-      ActiveJob.singleton_class.prepend(PerformAllLater) if ActiveJob.respond_to?(:perform_all_later)
+      # Rails 8.1+ defers `perform_all_later` until the transaction commits as well, and it enqueues
+      # without calling `enqueue`. Prepend onto Rails' own override so ours runs before it defers;
+      # the Railtie only adds that override to `ActiveJob` after this hook has run.
+      if ActiveJob.const_defined?(:EnqueueAfterTransactionCommit) && ActiveJob::EnqueueAfterTransactionCommit.const_defined?(:ActiveJobMethods)
+        ActiveJob::EnqueueAfterTransactionCommit::ActiveJobMethods.prepend(PerformAllLater)
+      end
     end
 
     module PerformAllLater
