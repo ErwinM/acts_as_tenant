@@ -189,7 +189,6 @@ RSpec.describe ApplicationTestJob, type: :job do
 
     it "keeps the tenant the job was enqueued with when it is serialized later" do
       job = described_class.new(expected_tenant: account)
-      allow(described_class.queue_adapter).to receive(:enqueue)
 
       ActsAsTenant.with_tenant(account) { job.enqueue }
       job_data = ActsAsTenant.with_tenant(other_account) { job.serialize }
