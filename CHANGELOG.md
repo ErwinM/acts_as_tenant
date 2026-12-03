@@ -1,7 +1,7 @@
 Unreleased
 ----------
 
-* Record a job's tenant when it is enqueued rather than when it is serialized. With `enqueue_after_transaction_commit`, which Rails 8.2 enables by default, Active Job serializes the job when the transaction commits, so a job enqueued inside `ActsAsTenant.with_tenant` within a transaction was given the tenant current at commit instead.
+* Record a job's tenant when it is enqueued rather than when it is serialized. With `enqueue_after_transaction_commit`, which Rails 7.2 and 8.2 enable by default, Active Job serializes the job when the transaction commits, so a job enqueued inside `ActsAsTenant.with_tenant` within a transaction was given the tenant current at commit instead.
 
 2.3.3
 -----
