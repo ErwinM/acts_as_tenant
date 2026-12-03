@@ -204,7 +204,7 @@ RSpec.describe ApplicationTestJob, type: :job do
           ActsAsTenant.with_tenant(account) { ActiveJob.perform_all_later(described_class.new(expected_tenant: account)) }
         end
       end
-      expect { perform_enqueued_jobs }.not_to raise_error
+      expect(enqueued_jobs.last["current_tenant"]).to eq(account.to_global_id.to_s)
     end
 
     it "keeps a deserialized job without a tenant tenantless" do
