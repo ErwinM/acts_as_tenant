@@ -6,6 +6,28 @@ module ActsAsTenant
       base.before_perform do
         ActsAsTenant.current_tenant = @acts_as_tenant_job_tenant if @acts_as_tenant_global_id
       end
+
+      # Rails 8.1+ defers `perform_all_later` until the transaction commits as well, and it enqueues
+      # without calling `enqueue`. Prepend onto Rails' own override so ours runs before it defers;
+      # the Railtie only adds that override to `ActiveJob` after this hook has run.
+      if ActiveJob.const_defined?(:EnqueueAfterTransactionCommit) && ActiveJob::EnqueueAfterTransactionCommit.const_defined?(:ActiveJobMethods)
+        ActiveJob::EnqueueAfterTransactionCommit::ActiveJobMethods.prepend(PerformAllLater)
+      end
+    end
+
+    module PerformAllLater
+      def perform_all_later(*jobs)
+        jobs.flatten.each { |job| job.send(:record_tenant) }
+        super
+      end
+    end
+
+    # Record the tenant when the job is enqueued, because Active Job can defer serializing it
+    # until the transaction commits (`enqueue_after_transaction_commit`), when another tenant
+    # may be current.
+    def enqueue(*)
+      record_tenant
+      super
     end
 
     def serialize
@@ -28,6 +50,10 @@ module ActsAsTenant
     end
 
     private
+
+    def record_tenant
+      @acts_as_tenant_global_id = ActsAsTenant.current_tenant&.to_global_id&.to_s unless defined?(@acts_as_tenant_global_id)
+    end
 
     # Rails loads the arguments before the perform callbacks, so a locator that applies the
     # tenant's scope needs the tenant here already.
