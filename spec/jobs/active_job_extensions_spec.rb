@@ -88,11 +88,11 @@ RSpec.describe ApplicationTestJob, type: :job do
       end
     end
 
-    context "when the enqueue is deferred until the transaction commits" do
+    context "when enqueueing is deferred until the transaction commits" do
       let(:other_account) { accounts(:bar) }
 
       before do
-        skip "Active Job before 7.2 does not defer enqueues" if ActiveJob.gem_version < Gem::Version.new("7.2")
+        skip "Active Job before 7.2 does not defer enqueueing" if ActiveJob.gem_version < Gem::Version.new("7.2")
 
         deferred = (ActiveJob.gem_version < Gem::Version.new("8.0")) ? :always : true
         allow(described_class).to receive(:enqueue_after_transaction_commit).and_return(deferred)
