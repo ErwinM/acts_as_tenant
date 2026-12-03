@@ -87,26 +87,6 @@ RSpec.describe ApplicationTestJob, type: :job do
         expect { perform_enqueued_jobs }.not_to raise_error
       end
     end
-
-    context "when enqueueing is deferred until the transaction commits" do
-      let(:other_account) { accounts(:bar) }
-
-      before do
-        skip "Active Job before 7.2 does not defer enqueueing" if ActiveJob.gem_version < Gem::Version.new("7.2")
-
-        deferred = (ActiveJob.gem_version < Gem::Version.new("8.0")) ? :always : true
-        allow(described_class).to receive(:enqueue_after_transaction_commit).and_return(deferred)
-      end
-
-      it "performs the job with the tenant that was current when perform_later was called" do
-        ActsAsTenant.current_tenant = other_account
-        Account.transaction do
-          ActsAsTenant.with_tenant(account) { described_class.perform_later(expected_tenant: account) }
-        end
-
-        expect { perform_enqueued_jobs }.not_to raise_error
-      end
-    end
   end
 
   describe "#perform_now" do
@@ -205,6 +185,15 @@ RSpec.describe ApplicationTestJob, type: :job do
 
       ActsAsTenant.with_tenant(other_account) { job.enqueue }
       expect { perform_enqueued_jobs }.not_to raise_error
+    end
+
+    it "keeps the tenant the job was enqueued with when it is serialized later" do
+      job = described_class.new(expected_tenant: account)
+      allow(described_class.queue_adapter).to receive(:enqueue)
+
+      ActsAsTenant.with_tenant(account) { job.enqueue }
+      job_data = ActsAsTenant.with_tenant(other_account) { job.serialize }
+      expect(job_data["current_tenant"]).to eq(account.to_global_id.to_s)
     end
 
     it "keeps a deserialized job without a tenant tenantless" do
