@@ -69,8 +69,11 @@ module ActsAsTenant
         # Returns the model class for a polymorphic association, resolved like Active Record
         # does when loading it so custom type names and integer types work. Returns nil when
         # the type is not a model, such as "Kernel" or "String" submitted in form params.
+        # The association is built rather than read with model.association, so it isn't
+        # cached on the record. A cached one makes Rails load it in its own validations,
+        # which raises for a type that isn't a constant.
         polymorphic_class = lambda do |model, reflection|
-          klass = model.association(reflection.name).klass
+          klass = reflection.association_class.new(model, reflection).klass
           klass if klass.is_a?(Class) && klass < ActiveRecord::Base
         rescue NoMethodError # a NameError, but from app code such as polymorphic_class_for
           raise
