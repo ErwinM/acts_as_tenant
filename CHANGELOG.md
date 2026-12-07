@@ -1,7 +1,7 @@
 Unreleased
 ----------
 
-* Stop caching the polymorphic association on the record during the tenant and `belongs_to` validations. A type that isn't a constant raised `NameError` from Active Record's own validation when that association has `autosave` or `validate` on and is declared after `acts_as_tenant`, a regression in 2.3.2.
+* Stop caching the polymorphic association on the record during the tenant and `belongs_to` validations. When that association has `autosave` or `validate` on, as `accepts_nested_attributes_for` does, Active Record validated it too: a type that isn't a constant raised `NameError` instead of making the record invalid, and a valid type was loaded a second time. A regression in 2.3.2. [#409](https://github.com/ErwinM/acts_as_tenant/pull/409)
 
 2.3.4
 -----

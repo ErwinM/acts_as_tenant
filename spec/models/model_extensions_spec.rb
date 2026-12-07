@@ -609,6 +609,14 @@ describe ActsAsTenant do
         expect(comment.errors[:polymorphic_tenant_commentable_id]).to include("must be the current tenant [ActsAsTenant]")
       end
     end
+
+    it "is invalid without raising when a polymorphic tenant type is not a constant and Rails validates the association too" do
+      ActsAsTenant.current_tenant = projects(:foo)
+      comment = NestedPolymorphicTenantComment.new(polymorphic_tenant_commentable_type: "NoSuch::Thing", polymorphic_tenant_commentable_id: projects(:foo).id)
+
+      expect(comment.valid?).to eq(false)
+      expect(comment.errors[:polymorphic_tenant_commentable_id]).to include("must be the current tenant [ActsAsTenant]")
+    end
   end
 
   describe "It should be possible to use associations with foreign_key from polymorphic" do
@@ -652,9 +660,9 @@ describe ActsAsTenant do
         expect(comment.errors[:commentable_id]).to include("association is invalid [ActsAsTenant]")
       end
 
-      it "leaves the polymorphic association unloaded" do
+      it "doesn't make Rails load the polymorphic association again" do
         ActsAsTenant.current_tenant = account
-        comment = Comment.new(commentable_type: "Project", commentable_id: account.projects.first.id)
+        comment = LateAssociationComment.new(commentable_type: "Project", commentable_id: account.projects.first.id)
 
         expect(comment.valid?).to eq(true)
         expect(comment.association_cached?(:commentable)).to eq(false)
