@@ -1,6 +1,8 @@
 Unreleased
 ----------
 
+* Stop caching the polymorphic association on the record during the tenant and `belongs_to` validations. A type that isn't a constant raised `NameError` from Active Record's own validation when that association has `autosave` or `validate` on and is declared after `acts_as_tenant`, a regression in 2.3.2.
+
 2.3.4
 -----
 

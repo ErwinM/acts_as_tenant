@@ -644,6 +644,22 @@ describe ActsAsTenant do
         expect(comment.errors[:commentable_id]).to include("association is invalid [ActsAsTenant]")
       end
 
+      it "is invalid without raising when the type is not a constant and Rails validates the association too" do
+        ActsAsTenant.current_tenant = account
+        comment = LateAssociationComment.new(commentable_type: "NoSuch::Thing", commentable_id: 1)
+
+        expect(comment.valid?).to eq(false)
+        expect(comment.errors[:commentable_id]).to include("association is invalid [ActsAsTenant]")
+      end
+
+      it "leaves the polymorphic association unloaded" do
+        ActsAsTenant.current_tenant = account
+        comment = Comment.new(commentable_type: "Project", commentable_id: account.projects.first.id)
+
+        expect(comment.valid?).to eq(true)
+        expect(comment.association_cached?(:commentable)).to eq(false)
+      end
+
       it "resolves the type like Active Record does" do
         skip "Rails 6.0 doesn't use polymorphic_class_for" if ActiveRecord.version < Gem::Version.new("6.1")
         allow(Comment).to receive(:polymorphic_class_for).with("P").and_return(Project)
