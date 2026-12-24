@@ -1130,6 +1130,7 @@ describe ActsAsTenant do
 
     it "still raises without a tenant when one is required" do
       define_task
+      PlainProject.find(project.id).plain_tasks
       loaded = PlainProject.find(project.id)
       ActsAsTenant.current_tenant = nil
       allow(ActsAsTenant).to receive(:should_require_tenant?).and_return(true)
