@@ -1076,6 +1076,9 @@ describe ActsAsTenant do
     before { ActsAsTenant.current_tenant = account }
 
     def define_task(&block)
+      # Rails 6 caches classes by name, so it would keep using the PlainTask of an earlier example
+      ActiveSupport::Dependencies::Reference.clear! if defined?(ActiveSupport::Dependencies::Reference)
+
       stub_const("PlainTask", Class.new(ActiveRecord::Base) do
         self.table_name = "tasks"
         acts_as_tenant :account
