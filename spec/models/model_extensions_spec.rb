@@ -1061,4 +1061,84 @@ describe ActsAsTenant do
       expect(ActsAsTenant.current_tenant).to eq(accounts(:bar))
     end
   end
+
+  describe "reading a has_many of a tenant model" do
+    let(:account) { accounts(:foo) }
+    let(:project) { ActsAsTenant.with_tenant(account) { Project.create!(name: "with tasks") } }
+    let(:shouting) do
+      Module.new do
+        def shout
+          "HEY"
+        end
+      end
+    end
+
+    before { ActsAsTenant.current_tenant = account }
+
+    def define_task(&block)
+      # Rails 6 caches classes by name, so it would keep using the PlainTask of an earlier example
+      ActiveSupport::Dependencies::Reference.clear! if defined?(ActiveSupport::Dependencies::Reference)
+
+      stub_const("PlainTask", Class.new(ActiveRecord::Base) do
+        self.table_name = "tasks"
+        acts_as_tenant :account
+        class_eval(&block) if block
+      end)
+      stub_const("PlainProject", Class.new(ActiveRecord::Base) do
+        self.table_name = "projects"
+        acts_as_tenant :account
+        has_many :plain_tasks, class_name: "PlainTask", foreign_key: :project_id
+      end)
+    end
+
+    it "builds the default scope once per model, not once per record" do
+      define_task
+      PlainProject.find(project.id).plain_tasks
+      loaded = PlainProject.preload(:plain_tasks).find(project.id)
+
+      expect(PlainTask).not_to receive(:build_default_scope)
+      expect(loaded.plain_tasks.to_a).to eq([])
+    end
+
+    it "keeps extensions when the tenant scope was replaced" do
+      extension = shouting
+      define_task do
+        self.default_scopes = []
+        default_scope { extending(extension) }
+      end
+
+      2.times { expect(PlainProject.find(project.id).plain_tasks.shout).to eq("HEY") }
+    end
+
+    it "keeps extensions the model adds to all its relations" do
+      extension = shouting
+      define_task { define_singleton_method(:relation) { super().extending(extension) } }
+
+      2.times { expect(PlainProject.find(project.id).plain_tasks.shout).to eq("HEY") }
+    end
+
+    it "keeps extensions from a second default_scope" do
+      extension = shouting
+      define_task { default_scope { extending(extension) } }
+
+      2.times { expect(PlainProject.find(project.id).plain_tasks.shout).to eq("HEY") }
+    end
+
+    it "keeps extensions from an overridden default_scope method" do
+      extension = shouting
+      define_task { define_singleton_method(:default_scope) { |*| where(account_id: ActsAsTenant.current_tenant).extending(extension) } }
+
+      2.times { expect(PlainProject.find(project.id).plain_tasks.shout).to eq("HEY") }
+    end
+
+    it "still raises without a tenant when one is required" do
+      define_task
+      PlainProject.find(project.id).plain_tasks
+      loaded = PlainProject.find(project.id)
+      ActsAsTenant.current_tenant = nil
+      allow(ActsAsTenant).to receive(:should_require_tenant?).and_return(true)
+
+      expect { loaded.plain_tasks }.to raise_error(ActsAsTenant::Errors::NoTenantSet)
+    end
+  end
 end

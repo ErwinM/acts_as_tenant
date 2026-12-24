@@ -1,6 +1,8 @@
 Unreleased
 ----------
 
+* Look up the extensions of a tenant model once instead of building the tenant scope for every `has_many` that is read. [#411](https://github.com/ErwinM/acts_as_tenant/pull/411)
+
 2.3.5
 -----
 

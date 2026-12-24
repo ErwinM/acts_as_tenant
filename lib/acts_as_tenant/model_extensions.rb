@@ -2,6 +2,23 @@ module ActsAsTenant
   module ModelExtensions
     extend ActiveSupport::Concern
 
+    # Active Record builds the whole default scope to find modules added with `extending`, once for
+    # every has_many read on a record. The tenant scope never changes the answer, so when it is the
+    # only default scope, ask once and remember it.
+    module TenantDefaultExtensions
+      def default_extensions
+        return super unless ActsAsTenant.current_tenant && only_tenant_default_scope?
+
+        @tenant_default_extensions ||= super
+      end
+
+      private
+
+      def only_tenant_default_scope?
+        default_scopes == [tenant_default_scope] && ActiveRecord::Base.is_a?(method(:default_scope).owner)
+      end
+    end
+
     class_methods do
       def acts_as_tenant(tenant = :account, scope = nil, **options)
         ActsAsTenant.set_tenant_klass(tenant)
@@ -52,6 +69,10 @@ module ActsAsTenant
             all
           end
         }
+
+        class_attribute :tenant_default_scope, instance_accessor: false
+        self.tenant_default_scope = default_scopes.last
+        extend TenantDefaultExtensions
 
         # Add the following validations to the receiving model:
         # - new instances should have the tenant set
