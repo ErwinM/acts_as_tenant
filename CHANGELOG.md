@@ -2,6 +2,7 @@ Unreleased
 ----------
 
 * Look up the extensions of a tenant model once instead of building the tenant scope for every `has_many` that is read. [#411](https://github.com/ErwinM/acts_as_tenant/pull/411)
+* Accept the same `if:` and `conditions:` as Rails in `validates_uniqueness_to_tenant` for models with `has_global_records: true`. Method names, lambdas without an argument and conditions that take the record raised an error, and `conditions:` was ignored for global records. [#412](https://github.com/ErwinM/acts_as_tenant/pull/412)
 
 2.3.5
 -----

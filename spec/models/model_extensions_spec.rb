@@ -224,12 +224,28 @@ describe ActsAsTenant do
         expect(GlobalProjectWithConditions.new(name: "foo").valid?).to be(false)
         expect(GlobalProjectWithConditions.new(name: "global foo").valid?).to be(true)
       end
+
+      it "respects conditions for a global record" do
+        ActsAsTenant.current_tenant = nil
+        expect(GlobalProjectWithConditions.new(name: "foo").valid?).to be(false)
+        expect(GlobalProjectWithConditions.new(name: "global foo").valid?).to be(true)
+      end
+
+      it "passes the record to conditions with an argument", if: ActiveRecord.version >= Gem::Version.new("6.1") do
+        expect(GlobalProjectWithRecordConditions.new(name: "global scope", user_defined_scope: "abc").valid?).to be(false)
+        expect(GlobalProjectWithRecordConditions.new(name: "global scope", user_defined_scope: "new").valid?).to be(true)
+      end
     end
 
     context "with if in args" do
       it "respects if" do
         expect(GlobalProjectWithIf.new(name: "foo").valid?).to be(false)
         expect(GlobalProjectWithIf.new(name: "global foo").valid?).to be(true)
+      end
+
+      it "respects if with a method name" do
+        expect(GlobalProjectWithSymbolIf.new(name: "foo").valid?).to be(false)
+        expect(GlobalProjectWithSymbolIf.new(name: "global foo").valid?).to be(true)
       end
     end
   end

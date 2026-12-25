@@ -264,20 +264,26 @@ module ActsAsTenant
         validates_uniqueness_of(*fields, validation_args)
 
         if ActsAsTenant.models_with_global_records.include?(self)
-          arg_if = args.delete(:if)
-          arg_condition = args.delete(:conditions)
-          arg_if_passes = ->(instance) { arg_if.blank? || arg_if.call(instance) }
+          arg_if = Array(args[:if])
+          arg_condition = args[:conditions]
 
           # if tenant is not set (instance is global) - validating globally
           global_validation_args = args.merge(
-            if: ->(instance) { instance[fkey].blank? && arg_if_passes.call(instance) }
+            if: [->(instance) { instance[fkey].blank? }, *arg_if]
           )
           validates_uniqueness_of(*fields, global_validation_args)
 
           # if tenant is set (instance is not global) and records can be global - validating within records with blank tenant
+          blank_tenant_condition = if arg_condition.nil?
+            -> { where(fkey => nil) }
+          elsif arg_condition.arity.zero?
+            -> { instance_exec(&arg_condition).where(fkey => nil) }
+          else
+            ->(instance) { instance_exec(instance, &arg_condition).where(fkey => nil) }
+          end
           blank_tenant_validation_args = args.merge(
-            conditions: -> { arg_condition.blank? ? where(fkey => nil) : arg_condition.call.where(fkey => nil) },
-            if: ->(instance) { instance[fkey].present? && arg_if_passes.call(instance) }
+            conditions: blank_tenant_condition,
+            if: [->(instance) { instance[fkey].present? }, *arg_if]
           )
 
           validates_uniqueness_of(*fields, blank_tenant_validation_args)
